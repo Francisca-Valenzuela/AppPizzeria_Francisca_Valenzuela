@@ -1,4 +1,4 @@
-// Módulo :ui -> pantallas y componentes con Jetpack Compose, tema Material 3 y ViewModel (LiveData).
+// Módulo :ui -> pantallas y componentes con Jetpack Compose, tema Material 3 y ViewModel (StateFlow)
 // Depende de :datos (modelos y repositorio) y de :utilidades (formato de montos).
 plugins {
     alias(libs.plugins.android.library)
@@ -26,27 +26,22 @@ android {
 }
 
 dependencies {
-    // Módulos del proyecto
     implementation(project(":datos"))
     implementation(project(":utilidades"))
 
-    // Jetpack Compose (las versiones las controla el BOM)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
-    implementation(libs.androidx.compose.runtime.livedata) // observeAsState()
     implementation(libs.androidx.activity.compose)
 
-    // ViewModel y LiveData: forman parte de la API pública de este módulo (PizzeriaViewModel)
-    api(libs.androidx.lifecycle.viewmodel.ktx)
-    api(libs.androidx.lifecycle.livedata.ktx)
 
-    // Kotlin Coroutines (viewModelScope)
+    api(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

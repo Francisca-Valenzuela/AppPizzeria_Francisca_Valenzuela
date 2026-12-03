@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.datos.model.Cliente
-import cl.duoc.pizzeriaapp.datos.model.Pedido
 import cl.duoc.pizzeriaapp.datos.model.Producto
 import cl.duoc.pizzeriaapp.ui.components.FormularioCliente
 import cl.duoc.pizzeriaapp.ui.components.FormularioPedido
@@ -18,13 +17,19 @@ import cl.duoc.pizzeriaapp.ui.components.TarjetaMenu
 import cl.duoc.pizzeriaapp.ui.components.TarjetaPedido
 import cl.duoc.pizzeriaapp.ui.components.TextoVacio
 import cl.duoc.pizzeriaapp.ui.components.TituloSeccion
+import cl.duoc.pizzeriaapp.ui.viewmodel.ClienteForm
+import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaUiState
+import cl.duoc.pizzeriaapp.ui.viewmodel.PedidoForm
+import cl.duoc.pizzeriaapp.ui.viewmodel.PedidoUi
 
-/** Gestión de clientes: listado dinámico + formulario de registro. */
+/** Gestión de clientes: listado + formulario de registro (estado en RegistroViewModel). */
 @Composable
 fun PantallaClientes(
     clientes: List<Cliente>,
+    form: ClienteForm,
     cargando: Boolean,
-    onRegistrarCliente: (String, String, String, String) -> Boolean,
+    onFormChange: (ClienteForm) -> Unit,
+    onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -34,21 +39,20 @@ fun PantallaClientes(
     ) {
         item { TituloSeccion("Clientes registrados") }
         if (clientes.isEmpty()) {
-            // Mientras carga no se muestra "vacío" para no confundir al usuario.
             if (!cargando) item { TextoVacio("Aún no hay clientes registrados.") }
         } else {
             items(clientes) { cliente -> TarjetaCliente(cliente) }
         }
 
         item { TituloSeccion("Registrar cliente") }
-        item { FormularioCliente(onRegistrar = onRegistrarCliente) }
+        item { FormularioCliente(form = form, onFormChange = onFormChange, onRegistrar = onRegistrar) }
     }
 }
 
-/** Productos: menú completo de la pizzería. */
+/** Productos: menú completo (estado en ConsultaViewModel). */
 @Composable
 fun PantallaProductos(
-    menu: List<Producto>,
+    estado: ConsultaUiState,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -57,18 +61,25 @@ fun PantallaProductos(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { TituloSeccion("Menú de la pizzería") }
-        item { TarjetaMenu(menu) }
+        if (estado.cargando) {
+            item { TextoVacio("Cargando menú...") }
+        } else {
+            item { TarjetaMenu(estado.menu) }
+        }
     }
 }
 
-/** Gestión de pedidos: listado dinámico (los nuevos entran con animación) + formulario de registro. */
+/** Gestión de pedidos: listado (los nuevos entran con animación) + formulario de registro. */
 @Composable
 fun PantallaPedidos(
-    pedidos: List<Pedido>,
+    pedidos: List<PedidoUi>,
     clientes: List<Cliente>,
     menu: List<Producto>,
+    form: PedidoForm,
     cargando: Boolean,
-    onRegistrarPedido: (Cliente, List<Producto>) -> Boolean,
+    onSeleccionarCliente: (Cliente) -> Unit,
+    onAlternarProducto: (Producto) -> Unit,
+    onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -90,7 +101,10 @@ fun PantallaPedidos(
             FormularioPedido(
                 clientes = clientes,
                 menu = menu,
-                onRegistrar = onRegistrarPedido
+                form = form,
+                onSeleccionarCliente = onSeleccionarCliente,
+                onAlternarProducto = onAlternarProducto,
+                onRegistrar = onRegistrar
             )
         }
     }

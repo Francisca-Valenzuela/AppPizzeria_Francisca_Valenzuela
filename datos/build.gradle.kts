@@ -24,13 +24,12 @@ android {
 }
 
 dependencies {
-    // `api` porque la API pública de :datos expone tipos de :utilidades (p. ej. Resultado).
     api(project(":utilidades"))
-
-    // Coroutines: el repositorio expone funciones suspend (carga asincrónica de datos).
-    implementation(libs.kotlinx.coroutines.core)
+    // `api`: la API pública de :datos expone Flow/StateFlow
+    api(libs.kotlinx.coroutines.core)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

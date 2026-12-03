@@ -16,34 +16,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.datos.model.Cliente
 import cl.duoc.pizzeriaapp.datos.model.Producto
+import cl.duoc.pizzeriaapp.ui.viewmodel.PedidoForm
 import cl.duoc.pizzeriaapp.utilidades.aPesos
 
-/**
- * Formulario para crear un pedido: se elige un cliente registrado y uno o más productos del menú.
- * [onRegistrar] devuelve true si el pedido quedó registrado; en ese caso se limpia la selección.
- */
+/** Formulario de pedido sin estado propio: la selección vive en el ViewModel. */
 @Composable
 fun FormularioPedido(
     clientes: List<Cliente>,
     menu: List<Producto>,
-    onRegistrar: (Cliente, List<Producto>) -> Boolean,
+    form: PedidoForm,
+    onSeleccionarCliente: (Cliente) -> Unit,
+    onAlternarProducto: (Producto) -> Unit,
+    onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var indiceCliente by remember { mutableIntStateOf(-1) }
-    val seleccionados = remember { mutableStateListOf<Int>() }
-    val clienteElegido = clientes.getOrNull(indiceCliente)
-
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -53,18 +45,19 @@ fun FormularioPedido(
             if (clientes.isEmpty()) {
                 TextoVacio("Registra un cliente para poder crear pedidos.")
             }
-            clientes.forEachIndexed { indice, cliente ->
+            clientes.forEach { cliente ->
+                val elegido = cliente == form.cliente
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .selectable(
-                            selected = indice == indiceCliente,
-                            onClick = { indiceCliente = indice },
+                            selected = elegido,
+                            onClick = { onSeleccionarCliente(cliente) },
                             role = Role.RadioButton
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = indice == indiceCliente, onClick = null)
+                    RadioButton(selected = elegido, onClick = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(text = cliente.nombre, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -75,16 +68,14 @@ fun FormularioPedido(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            menu.forEachIndexed { indice, producto ->
-                val marcado = indice in seleccionados
+            menu.forEach { producto ->
+                val marcado = producto in form.productos
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .toggleable(
                             value = marcado,
-                            onValueChange = { activo ->
-                                if (activo) seleccionados.add(indice) else seleccionados.remove(indice)
-                            },
+                            onValueChange = { onAlternarProducto(producto) },
                             role = Role.Checkbox
                         ),
                     verticalAlignment = Alignment.CenterVertically
@@ -99,16 +90,8 @@ fun FormularioPedido(
             }
 
             Button(
-                onClick = {
-                    if (clienteElegido != null) {
-                        val productos = seleccionados.sorted().map { menu[it] }
-                        if (onRegistrar(clienteElegido, productos)) {
-                            seleccionados.clear()
-                            indiceCliente = -1
-                        }
-                    }
-                },
-                enabled = clienteElegido != null && seleccionados.isNotEmpty(),
+                onClick = onRegistrar,
+                enabled = form.puedeRegistrar,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)

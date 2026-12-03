@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -10,76 +11,47 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import cl.duoc.pizzeriaapp.ui.viewmodel.ClienteForm
 
-/**
- * Formulario para registrar un cliente. [onRegistrar] devuelve true si el cliente quedó registrado;
- * en ese caso se limpian los campos. Las validaciones y los mensajes de error los entrega el ViewModel.
- */
+/** Formulario sin estado propio: muestra [form] y avisa los cambios hacia el ViewModel. */
 @Composable
 fun FormularioCliente(
-    onRegistrar: (nombre: String, telefono: String, correo: String, direccion: String) -> Boolean,
+    form: ClienteForm,
+    onFormChange: (ClienteForm) -> Unit,
+    onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var nombre by rememberSaveable { mutableStateOf("") }
-    var telefono by rememberSaveable { mutableStateOf("") }
-    var correo by rememberSaveable { mutableStateOf("") }
-    var direccion by rememberSaveable { mutableStateOf("") }
-
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it },
-                label = { Text("Nombre") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = telefono,
-                onValueChange = { telefono = it },
-                label = { Text("Teléfono (ej: 9 1234 5678)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = correo,
-                onValueChange = { correo = it },
-                label = { Text("Correo") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = direccion,
-                onValueChange = { direccion = it },
-                label = { Text("Dirección") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(
-                onClick = {
-                    if (onRegistrar(nombre, telefono, correo, direccion)) {
-                        nombre = ""
-                        telefono = ""
-                        correo = ""
-                        direccion = ""
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            CampoTexto("Nombre", form.nombre, { onFormChange(form.copy(nombre = it)) })
+            CampoTexto("Teléfono (ej: 9 1234 5678)", form.telefono, { onFormChange(form.copy(telefono = it)) }, KeyboardType.Phone)
+            CampoTexto("Correo", form.correo, { onFormChange(form.copy(correo = it)) }, KeyboardType.Email)
+            CampoTexto("Dirección", form.direccion, { onFormChange(form.copy(direccion = it)) })
+            Button(onClick = onRegistrar, modifier = Modifier.fillMaxWidth()) {
                 Text("Registrar cliente")
             }
         }
     }
+}
+
+@Composable
+private fun CampoTexto(
+    etiqueta: String,
+    valor: String,
+    onCambio: (String) -> Unit,
+    tipoTeclado: KeyboardType = KeyboardType.Text
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambio,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado),
+        modifier = Modifier.fillMaxWidth()
+    )
 }

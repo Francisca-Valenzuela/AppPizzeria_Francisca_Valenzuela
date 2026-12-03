@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.datos.model.Cliente
-import cl.duoc.pizzeriaapp.datos.model.Pedido
+import cl.duoc.pizzeriaapp.ui.viewmodel.PedidoUi
 import cl.duoc.pizzeriaapp.datos.model.Producto
 import cl.duoc.pizzeriaapp.utilidades.aPesos
 
@@ -54,8 +54,7 @@ fun TarjetaCliente(cliente: Cliente, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TarjetaPedido(pedido: Pedido, modifier: Modifier = Modifier) {
-    val totales = pedido.calcularTotal()
+fun TarjetaPedido(pedido: PedidoUi, modifier: Modifier = Modifier) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -67,25 +66,18 @@ fun TarjetaPedido(pedido: Pedido, modifier: Modifier = Modifier) {
             ) {
                 Text(text = "Pedido #${pedido.id}", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = pedido.estado.descripcion,
+                    text = pedido.estado,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
-            Text(text = "Cliente: ${pedido.cliente.nombre}", style = MaterialTheme.typography.bodyMedium)
-            pedido.productos.forEach { producto ->
-                Text(
-                    text = "• ${producto.nombre} — ${producto.precio.aPesos()}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            Text(text = "Cliente: ${pedido.cliente}", style = MaterialTheme.typography.bodyMedium)
+            pedido.lineas.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-            FilaMonto("Subtotal", totales.subtotal.aPesos())
-            if (totales.descuento > 0) {
-                FilaMonto("Descuento", "-${totales.descuento.aPesos()}")
-            }
-            FilaMonto("IVA", totales.impuestos.aPesos())
-            FilaMonto("Total", totales.total.aPesos(), destacado = true)
+            FilaMonto("Subtotal", pedido.subtotal)
+            pedido.descuento?.let { FilaMonto("Descuento", it) }
+            FilaMonto("IVA", pedido.iva)
+            FilaMonto("Total", pedido.total, destacado = true)
         }
     }
 }
