@@ -1,21 +1,17 @@
 package cl.duoc.pizzeriaapp.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.ui.viewmodel.ClienteForm
+import cl.duoc.pizzeriaapp.utilidades.formatearTelefono
+import cl.duoc.pizzeriaapp.utilidades.validarCorreo
 
-/** Formulario sin estado propio: muestra [form] y avisa los cambios hacia el ViewModel. */
+/** Formulario de cliente con validación en tiempo real. */
 @Composable
 fun FormularioCliente(
     form: ClienteForm,
@@ -23,14 +19,16 @@ fun FormularioCliente(
     onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val telefonoMalo = form.telefono.isNotEmpty() && formatearTelefono(form.telefono) == null
+    val correoMalo = form.correo.isNotEmpty() && validarCorreo(form.correo) == null
+
     Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CampoTexto("Nombre", form.nombre, { onFormChange(form.copy(nombre = it)) })
-            CampoTexto("Teléfono (ej: 9 1234 5678)", form.telefono, { onFormChange(form.copy(telefono = it)) }, KeyboardType.Phone)
-            CampoTexto("Correo", form.correo, { onFormChange(form.copy(correo = it)) }, KeyboardType.Email)
+            CampoTexto("Teléfono (ej: 9 1234 5678)", form.telefono,
+                { onFormChange(form.copy(telefono = it)) }, KeyboardType.Phone, telefonoMalo)
+            CampoTexto("Correo", form.correo,
+                { onFormChange(form.copy(correo = it)) }, KeyboardType.Email, correoMalo)
             CampoTexto("Dirección", form.direccion, { onFormChange(form.copy(direccion = it)) })
             Button(onClick = onRegistrar, modifier = Modifier.fillMaxWidth()) {
                 Text("Registrar cliente")
@@ -44,13 +42,16 @@ private fun CampoTexto(
     etiqueta: String,
     valor: String,
     onCambio: (String) -> Unit,
-    tipoTeclado: KeyboardType = KeyboardType.Text
+    tipoTeclado: KeyboardType = KeyboardType.Text,
+    error: Boolean = false
 ) {
     OutlinedTextField(
         value = valor,
         onValueChange = onCambio,
         label = { Text(etiqueta) },
         singleLine = true,
+        isError = error,
+        supportingText = { if (error) Text("Formato no válido") },
         keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado),
         modifier = Modifier.fillMaxWidth()
     )

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Campos del formulario de cliente (el estado vive en el ViewModel, no en el Composable). */
+/** Campos del formulario de cliente. */
 data class ClienteForm(
     val nombre: String = "",
     val telefono: String = "",
@@ -28,12 +28,14 @@ data class ClienteForm(
     val direccion: String = ""
 )
 
-/** Selección del formulario de pedido. */
+/** Selección y datos del formulario de pedido. */
 data class PedidoForm(
     val cliente: Cliente? = null,
-    val productos: Set<Producto> = emptySet()
+    val productos: Set<Producto> = emptySet(),
+    val notas: String = ""
 ) {
-    val puedeRegistrar: Boolean get() = cliente != null && productos.isNotEmpty()
+    val puedeRegistrar: Boolean
+        get() = cliente != null && productos.isNotEmpty() && notas.length <= 100
 }
 
 data class RegistroUiState(
@@ -44,10 +46,7 @@ data class RegistroUiState(
     val pedidoForm: PedidoForm = PedidoForm()
 )
 
-/**
- * Lógica de presentación de los formularios de registro de Cliente y Pedido.
- * No valida ni calcula: delega en los repositorios/modelo y traduce el [Resultado] a estado y avisos.
- */
+/** Lógica de presentación de los formularios de Cliente y Pedido. */
 class RegistroViewModel(
     private val repositorioClientes: RepositorioClientes,
     private val repositorioPedidos: RepositorioPedidos,
@@ -60,7 +59,7 @@ class RegistroViewModel(
     private val pedidosUi: Flow<List<PedidoUi>> =
         repositorioPedidos.pedidos.map { lista -> lista.map { it.aPedidoUi() } }
 
-    /** Eventos de una sola vez (Snackbar). Channel: no se pierden si la UI aún no colecta. */
+    /** Eventos de una sola vez (Snackbar). */
     private val _avisos = Channel<String>(Channel.BUFFERED)
     val avisos: Flow<String> = _avisos.receiveAsFlow()
 
@@ -99,11 +98,15 @@ class RegistroViewModel(
         it.copy(productos = if (producto in it.productos) it.productos - producto else it.productos + producto)
     }
 
+    fun cambiarNotas(texto: String) = pedidoForm.update { it.copy(notas = texto) }
+
     fun registrarPedido() {
         val form = pedidoForm.value
         val cliente = form.cliente ?: return
-        val productos = menu.value.filter { it in form.productos } // conserva el orden del menú
-        when (val resultado = repositorioPedidos.registrar(cliente, productos)) {
+        if (!form.puedeRegistrar) return
+        val productos = menu.value.filter { it in form.productos }
+        val notas = form.notas.trim().ifEmpty { null }
+        when (val resultado = repositorioPedidos.registrar(cliente, productos, notas)) {
             is Resultado.Exito -> {
                 pedidoForm.value = PedidoForm()
                 avisar("Pedido #${resultado.valor.id} registrado para ${cliente.nombre}.")

@@ -15,14 +15,14 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ConsultaViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
 
-/** Crea una sola vez los repositorios (compartidos por todos los ViewModels) y la fábrica de ViewModels. */
+/** Crea una sola vez los repositorios compartidos y la fábrica de ViewModels. */
 class ContenedorApp {
 
     private val repositorioClientes: RepositorioClientes = RepositorioClientesEnMemoria()
     private val repositorioProductos: RepositorioProductos = RepositorioProductosEnMemoria()
-    private val repositorioPedidos: RepositorioPedidos = RepositorioPedidosEnMemoria(repositorioClientes)
+    val repositorioPedidos: RepositorioPedidos = RepositorioPedidosEnMemoria(repositorioClientes)
 
-    private val cargadorDatosIniciales =
+    val cargadorDatosIniciales =
         CargadorDatosIniciales(repositorioClientes, repositorioPedidos, repositorioProductos)
     private val generadorResumen = GeneradorResumen(repositorioClientes, repositorioPedidos)
 

@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- Permiso propio para que otras apps lean los pedidos -->
+    <permission
+        android:name="cl.duoc.pizzeriaapp.permission.LEER_PEDIDOS"
+        android:label="Leer pedidos"
+        android:protectionLevel="dangerous" />
+
     <application
         android:name=".PizzeriaApplication"
         android:allowBackup="true"
@@ -12,13 +23,42 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:theme="@style/Theme.PizzeriaApp">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".ClientesActivity" android:exported="false" />
+        <activity android:name=".FormularioActivity" android:exported="false" />
+        <activity android:name=".ProductosActivity" android:exported="false" />
+        <activity android:name=".RepartidoresActivity" android:exported="false" />
+
+        <!-- Se abre también desde el enlace pizzeria://pedido/{id} -->
+        <activity
+            android:name=".PedidosActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="pizzeria"
+                    android:host="pedido" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".PedidoService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <provider
+            android:name=".PedidosProvider"
+            android:authorities="cl.duoc.pizzeriaapp.provider"
+            android:exported="true"
+            android:readPermission="cl.duoc.pizzeriaapp.permission.LEER_PEDIDOS" />
     </application>
 
 </manifest>

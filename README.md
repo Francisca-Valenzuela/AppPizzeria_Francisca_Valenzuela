@@ -1,19 +1,37 @@
-# PizzeriaApp – Utilizando patrones en Aplicaciones Móviles (Exp 3 · Semana 7 · PMY2201)
+# PizzeriaApp – Aplicando Android UI (Exp 3 · Semana 8 · PMY2201)
 
-Aplicación Android (Kotlin + Jetpack Compose) para gestionar **clientes, menú de productos y pedidos** de una pizzería, organizada en una arquitectura multimódulo con Gradle.
+App en Kotlin, Jetpack Compose y Material 3 para gestionar clientes, pedidos y repartidores.
 
-## Arquitectura MVVM (Exp 3 · Semana 7)
+## Arquitectura
+MVVM en los módulos `:app`, `:ui`, `:datos` y `:utilidades`.
 
-| Capa | Módulo / paquete | Responsabilidad |
+## Componentes
+| Componente | Clase | Función |
 |---|---|---|
-| **Model** | `:datos` → `model`, `logica`, `repositorio` | Entidades, reglas de negocio (descuentos, IVA, validación de Cliente) y repositorios (interfaz + implementación en memoria) |
-| **ViewModel** | `:ui` → `viewmodel` | `MainViewModel` (inicio/resumen), `RegistroViewModel` (formularios Cliente y Pedido), `ConsultaViewModel` (Productos). Exponen `StateFlow<UiState>` |
-| **View** | `:ui` → `screens`, `components` | Composables sin lógica de negocio; reciben estado y lambdas |
-| **Composition root** | `:app` | `PizzeriaApplication`, `ContenedorApp` (DI manual), `MainActivity` |
+| Activity | Main, Clientes, Formulario, Pedidos, Repartidores, Productos | Pantallas |
+| Service | PedidoService | Servicio en primer plano que notifica "en camino" y "ha llegado" |
+| Content Provider | PedidosProvider | Lectura de pedidos protegida con el permiso `LEER_PEDIDOS` |
+| Broadcast Receiver | WifiReceiver | Avisa cuando el Wi-Fi se activa o la conexión pasa a Wi-Fi |
 
-Flujo de datos (unidireccional):
+## Intents
+- Explícitos: navegación entre actividades.
+- Implícito: `ACTION_SEND` para compartir o exportar pedidos.
+- Intent Filter de Activity: enlace `pizzeria://pedido/{id}`.
+- Intent Filter del receiver: `CONNECTIVITY_CHANGE` y `WIFI_STATE_CHANGED`.
 
-```text
-View --evento--> ViewModel --> Repositorio (interfaz) --> Model
-View <--StateFlow<UiState>-- ViewModel
+## Ejecución y pruebas
+Abrir en Android Studio y ejecutar `app`.
+Pruebas: `./gradlew test` y `./gradlew connectedAndroidTest` (esta última requiere un emulador o dispositivo).
+
+Probar el enlace externo:
 ```
+adb shell am start -a android.intent.action.VIEW -d "pizzeria://pedido/2"
+```
+
+## Evidencias
+Las capturas de cada funcionalidad están en `Evidencias.docx`.
+
+## Limitaciones
+- Los datos están en memoria y se reinician al cerrar el proceso.
+- La llegada del pedido se simula a los 15 segundos.
+- El Content Provider es de solo lectura.
