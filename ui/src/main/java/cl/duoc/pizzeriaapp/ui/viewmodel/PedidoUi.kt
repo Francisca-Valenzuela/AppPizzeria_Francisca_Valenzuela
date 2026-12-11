@@ -10,6 +10,10 @@ data class PedidoUi(
     val estado: String,
     val cliente: String,
     val lineas: List<String>,
+    val detalle: String,
+    val notas: String?,
+    val repartidor: String?,
+    val historial: List<String>,
     val subtotal: String,
     val descuento: String?,
     val iva: String,
@@ -23,7 +27,15 @@ fun Pedido.aPedidoUi(): PedidoUi {
         id = id,
         estado = estado.descripcion,
         cliente = cliente.nombre,
-        lineas = productos.map { "• ${it.nombre} — ${it.precio.aPesos()}" },
+        lineas = productos.map { p ->
+            val ingredientes = if (p.ingredientes.isEmpty()) "" else " (${p.ingredientes.joinToString(", ")})"
+            "• ${p.nombre}$ingredientes — ${precioDe(p).aPesos()}"
+        },
+        detalle = "Tamaño ${tamano.descripcion}" +
+                if (extras.isEmpty()) "" else " · Extras: ${extras.joinToString(", ")}",
+        notas = notas,
+        repartidor = repartidor?.nombre,
+        historial = historial.map { it.texto() },
         subtotal = totales.subtotal.aPesos(),
         descuento = totales.descuento.takeIf { it > 0 }?.let { "-${it.aPesos()}" },
         iva = totales.impuestos.aPesos(),

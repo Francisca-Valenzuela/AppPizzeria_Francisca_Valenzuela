@@ -1,6 +1,8 @@
 package cl.duoc.pizzeriaapp.ui.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
@@ -10,11 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.datos.model.Cliente
+import cl.duoc.pizzeriaapp.datos.model.INGREDIENTES_EXTRA
+import cl.duoc.pizzeriaapp.datos.model.PRECIO_EXTRA
 import cl.duoc.pizzeriaapp.datos.model.Producto
+import cl.duoc.pizzeriaapp.datos.model.Tamano
 import cl.duoc.pizzeriaapp.ui.viewmodel.PedidoForm
 import cl.duoc.pizzeriaapp.utilidades.aPesos
 
-/** Formulario de pedido sin estado propio. */
+/**
+ * Formulario de pedido sin estado propio: cliente, tipo de pizza, tamaño, ingredientes extra
+ * y preferencias de entrega, con validación en tiempo real.
+ */
 @Composable
 fun FormularioPedido(
     clientes: List<Cliente>,
@@ -22,10 +30,14 @@ fun FormularioPedido(
     form: PedidoForm,
     onSeleccionarCliente: (Cliente) -> Unit,
     onAlternarProducto: (Producto) -> Unit,
+    onTamano: (Tamano) -> Unit,
+    onAlternarExtra: (String) -> Unit,
     onNotas: (String) -> Unit,
     onRegistrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val notasLargas = form.notas.length > 100
+
     Card(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Cliente", style = MaterialTheme.typography.titleMedium)
@@ -45,8 +57,9 @@ fun FormularioPedido(
                     Text(cliente.nombre)
                 }
             }
+            if (form.cliente == null) MensajeError("Selecciona un cliente")
 
-            Text("Productos", style = MaterialTheme.typography.titleMedium)
+            Text("Tipo de pizza y productos", style = MaterialTheme.typography.titleMedium)
             menu.forEach { producto ->
                 val marcado = producto in form.productos
                 Row(
@@ -59,16 +72,44 @@ fun FormularioPedido(
                 ) {
                     Checkbox(checked = marcado, onCheckedChange = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("${producto.nombre} — ${producto.precio.aPesos()}")
+                    Column {
+                        Text("${producto.nombre} — ${producto.precio.aPesos()}")
+                        if (producto.ingredientes.isNotEmpty()) {
+                            Text(
+                                producto.ingredientes.joinToString(", "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+            if (form.productos.isEmpty()) MensajeError("Elige al menos un producto")
+
+            Text("Tamaño", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tamano.entries.forEach { t ->
+                    FilterChip(selected = form.tamano == t, onClick = { onTamano(t) }, label = { Text(t.descripcion) })
+                }
+            }
+
+            Text("Ingredientes extra (+${PRECIO_EXTRA.aPesos()} c/u)", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                INGREDIENTES_EXTRA.forEach { extra ->
+                    FilterChip(selected = extra in form.extras, onClick = { onAlternarExtra(extra) }, label = { Text(extra) })
                 }
             }
 
             OutlinedTextField(
                 value = form.notas,
                 onValueChange = onNotas,
-                label = { Text("Indicaciones de entrega") },
-                isError = form.notas.length > 100,
-                supportingText = { Text("${form.notas.length}/100") },
+                label = { Text("Preferencias de entrega") },
+                placeholder = { Text("Ej: tocar timbre, dejar en conserjería") },
+                isError = notasLargas,
+                supportingText = {
+                    Text(if (notasLargas) "Máximo 100 caracteres (${form.notas.length}/100)"
+                    else "${form.notas.length}/100")
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -82,3 +123,10 @@ fun FormularioPedido(
         }
     }
 }
+
+@Composable
+private fun MensajeError(texto: String) = Text(
+    texto,
+    color = MaterialTheme.colorScheme.error,
+    style = MaterialTheme.typography.bodySmall
+)

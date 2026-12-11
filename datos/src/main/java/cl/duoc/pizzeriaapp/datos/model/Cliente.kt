@@ -14,7 +14,8 @@ class Cliente(
     nombre: String,
     telefono: String,
     correo: String,
-    val direccion: String
+    val direccion: String,
+    val preferencias: String = ""
 ) : Usuario(nombre, telefono, correo) {
 
     override fun presentarse(): String =
@@ -38,7 +39,7 @@ class Cliente(
 
     companion object {
         /** Valida los datos del formulario y crea el cliente, o devuelve un error legible. */
-        fun crear(nombre: String, telefono: String, correo: String, direccion: String): Resultado<Cliente> {
+        fun crear(nombre: String, telefono: String, correo: String, direccion: String, preferencias: String = ""): Resultado<Cliente> {
             val nombreOk = validarTexto(nombre)
                 ?: return Resultado.Error("El nombre es obligatorio.")
             val correoOk = validarCorreo(correo)
@@ -47,7 +48,7 @@ class Cliente(
                 ?: return Resultado.Error("El teléfono no es válido (ej: 9 1234 5678).")
             val direccionOk = validarTexto(direccion)
                 ?: return Resultado.Error("La dirección es obligatoria.")
-            return Resultado.Exito(Cliente(nombreOk, telefonoOk, correoOk, direccionOk))
+            return Resultado.Exito(Cliente(nombreOk, telefonoOk, correoOk, direccionOk, preferencias.trim()))
         }
     }
 }

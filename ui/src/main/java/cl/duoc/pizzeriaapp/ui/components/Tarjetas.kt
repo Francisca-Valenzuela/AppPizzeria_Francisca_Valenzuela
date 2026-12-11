@@ -17,6 +17,19 @@ import cl.duoc.pizzeriaapp.datos.model.Cliente
 import cl.duoc.pizzeriaapp.ui.viewmodel.PedidoUi
 import cl.duoc.pizzeriaapp.datos.model.Producto
 import cl.duoc.pizzeriaapp.utilidades.aPesos
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 @Composable
 fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
@@ -38,8 +51,14 @@ fun TextoVacio(texto: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Tarjeta de cliente. Si se entregan [onEditar] y [onEliminar] muestra las acciones del CRUD. */
 @Composable
-fun TarjetaCliente(cliente: Cliente, modifier: Modifier = Modifier) {
+fun TarjetaCliente(
+    cliente: Cliente,
+    modifier: Modifier = Modifier,
+    onEditar: (() -> Unit)? = null,
+    onEliminar: (() -> Unit)? = null
+) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -49,50 +68,77 @@ fun TarjetaCliente(cliente: Cliente, modifier: Modifier = Modifier) {
             Text(text = "Tel: ${cliente.telefono}", style = MaterialTheme.typography.bodyMedium)
             Text(text = "Correo: ${cliente.correo}", style = MaterialTheme.typography.bodyMedium)
             Text(text = "Dirección: ${cliente.direccion}", style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-fun TarjetaPedido(pedido: PedidoUi, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(text = "Pedido #${pedido.id}", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = pedido.estado,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+            if (cliente.preferencias.isNotBlank()) {
+                Text(text = "Preferencias: ${cliente.preferencias}", style = MaterialTheme.typography.bodyMedium)
             }
-            Text(text = "Cliente: ${pedido.cliente}", style = MaterialTheme.typography.bodyMedium)
-            pedido.lineas.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-            FilaMonto("Subtotal", pedido.subtotal)
-            pedido.descuento?.let { FilaMonto("Descuento", it) }
-            FilaMonto("IVA", pedido.iva)
-            FilaMonto("Total", pedido.total, destacado = true)
+            if (onEditar != null && onEliminar != null) {
+                Row {
+                    TextButton(onClick = onEditar) { Text("Editar") }
+                    TextButton(onClick = onEliminar) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+                }
+            }
         }
     }
 }
 
+/**
+ * Tarjeta de seguimiento de un pedido: detalle, estado e historial desplegable con fade.
+ * [acciones] permite agregar botones (el portal del cliente no tiene acciones).
+ */
 @Composable
-private fun FilaMonto(etiqueta: String, monto: String, destacado: Boolean = false) {
-    val estilo = if (destacado) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+fun TarjetaSeguimiento(
+    pedido: PedidoUi,
+    modifier: Modifier = Modifier,
+    destacado: Boolean = false,
+    acciones: @Composable RowScope.() -> Unit = {}
+) {
+    var verHistorial by rememberSaveable(pedido.id) { mutableStateOf(false) }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = if (destacado) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        else CardDefaults.cardColors()
     ) {
-        Text(text = etiqueta, style = estilo, fontWeight = if (destacado) FontWeight.Bold else null)
-        Text(text = monto, style = estilo, fontWeight = if (destacado) FontWeight.Bold else null)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("#${pedido.id} · ${pedido.cliente}", style = MaterialTheme.typography.titleMedium)
+                Text(pedido.estado, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            pedido.lineas.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text(pedido.detalle, style = MaterialTheme.typography.bodyMedium)
+            pedido.notas?.let { Text("Entrega: $it", style = MaterialTheme.typography.bodyMedium) }
+            pedido.repartidor?.let { Text("Repartidor: $it", style = MaterialTheme.typography.bodyMedium) }
+            Text("Total: ${pedido.total}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { verHistorial = !verHistorial }) {
+                Text(if (verHistorial) "Ocultar historial" else "Ver historial (${pedido.historial.size})")
+            }
+            AnimatedVisibility(visible = verHistorial, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Column {
+                    pedido.historial.forEach {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Row(content = acciones)
+        }
     }
 }
+
+/** Confirmación antes de eliminar: evita pérdidas de datos por un toque accidental. */
+@Composable
+fun DialogoConfirmacion(texto: String, onConfirmar: () -> Unit, onDescartar: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDescartar,
+        title = { Text("Confirmar eliminación") },
+        text = { Text(texto) },
+        confirmButton = {
+            TextButton(onClick = { onConfirmar(); onDescartar() }) {
+                Text("Eliminar", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDescartar) { Text("Cancelar") } }
+    )
+}
+
 
 /** Menú de la pizzería: todos los productos en una sola tarjeta. */
 @Composable

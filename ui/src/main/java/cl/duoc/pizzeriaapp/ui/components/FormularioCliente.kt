@@ -11,16 +11,20 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.ClienteForm
 import cl.duoc.pizzeriaapp.utilidades.formatearTelefono
 import cl.duoc.pizzeriaapp.utilidades.validarCorreo
 
-/** Formulario de cliente con validación en tiempo real. */
+/** Formulario de cliente (registro y edición) con validación en tiempo real. */
 @Composable
 fun FormularioCliente(
     form: ClienteForm,
     onFormChange: (ClienteForm) -> Unit,
     onRegistrar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    editando: Boolean = false,
+    onCancelar: () -> Unit = {}
 ) {
     val telefonoMalo = form.telefono.isNotEmpty() && formatearTelefono(form.telefono) == null
     val correoMalo = form.correo.isNotEmpty() && validarCorreo(form.correo) == null
+    val completo = form.nombre.isNotBlank() && form.direccion.isNotBlank() &&
+            formatearTelefono(form.telefono) != null && validarCorreo(form.correo) != null
 
     Card(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -30,8 +34,13 @@ fun FormularioCliente(
             CampoTexto("Correo", form.correo,
                 { onFormChange(form.copy(correo = it)) }, KeyboardType.Email, correoMalo)
             CampoTexto("Dirección", form.direccion, { onFormChange(form.copy(direccion = it)) })
-            Button(onClick = onRegistrar, modifier = Modifier.fillMaxWidth()) {
-                Text("Registrar cliente")
+            CampoTexto("Preferencias de compra (opcional)", form.preferencias,
+                { onFormChange(form.copy(preferencias = it)) })
+            Button(onClick = onRegistrar, enabled = completo, modifier = Modifier.fillMaxWidth()) {
+                Text(if (editando) "Guardar cambios" else "Registrar cliente")
+            }
+            if (editando) {
+                OutlinedButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth()) { Text("Cancelar edición") }
             }
         }
     }

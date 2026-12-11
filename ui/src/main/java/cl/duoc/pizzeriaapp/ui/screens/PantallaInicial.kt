@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ fun PantallaInicial(
     resumen: ResumenPizzeria,
     cargando: Boolean,
     onNavegar: (Pantalla) -> Unit,
+    onCerrarSesion: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -57,6 +59,9 @@ fun PantallaInicial(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(destino.titulo)
             }
+        }
+        OutlinedButton(onClick = onCerrarSesion, modifier = Modifier.fillMaxWidth()) {
+            Text("Cerrar sesión")
         }
     }
 }
@@ -86,6 +91,11 @@ private fun Encabezado() {
 @Composable
 private fun PantallaInicialPreview() {
     PizzeriaAppTheme {
-        PantallaInicial(ResumenPizzeria(2, 2, "Diego Fuentes"), cargando = false, onNavegar = {})
+        PantallaInicial(
+            resumen = ResumenPizzeria(2, 2, "Diego Fuentes"),
+            cargando = false,
+            onNavegar = {},
+            onCerrarSesion = {}
+        )
     }
 }

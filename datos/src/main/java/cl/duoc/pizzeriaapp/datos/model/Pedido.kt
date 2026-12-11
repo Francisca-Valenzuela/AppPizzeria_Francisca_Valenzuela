@@ -4,6 +4,7 @@ import cl.duoc.pizzeriaapp.utilidades.RANGO_CANTIDAD
 import cl.duoc.pizzeriaapp.datos.logica.calcularDescuentoPromocional
 import cl.duoc.pizzeriaapp.datos.logica.calcularTotales
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Pedido de un cliente.
@@ -17,7 +18,10 @@ class Pedido(
     val notas: String? = null,
     var estado: EstadoPedido = EstadoPedido.EN_PREPARACION,
     var repartidor: Repartidor? = null,
-    val fecha: LocalDate = LocalDate.now()
+    val fecha: LocalDate = LocalDate.now(),
+    val tamano: Tamano = Tamano.MEDIANA,
+    val extras: List<String> = emptyList(),
+    val historial: List<EventoPedido> = emptyList()
 ) {
     init {
         require(productos.size in RANGO_CANTIDAD) {
@@ -29,9 +33,30 @@ class Pedido(
     val cantidadPizzas: Int get() = productos.count { it.categoria != Categoria.BEBIDA }
 
     fun calcularTotal(): TotalesPedido = calcularTotales(
-        subtotal = productos.sumOf { it.precio },
+        subtotal = productos.sumOf { precioDe(it) } + extras.size * PRECIO_EXTRA,
         cantidadPizzas = cantidadPizzas,
         descuentoPromocion = calcularDescuentoPromocional(productos, fecha)
+    )
+
+    /** Precio del producto según el tamaño elegido (las bebidas no dependen del tamaño). */
+    fun precioDe(producto: Producto): Double =
+        if (producto.categoria == Categoria.BEBIDA) producto.precio else producto.precio * tamano.factor
+
+    /** Momento en que se registró el pedido (primer evento del historial). */
+    val creadoEn: LocalDateTime? get() = historial.firstOrNull()?.hora
+
+    /**
+     * Copia inmutable con los cambios indicados; si hay [evento], se agrega al historial.
+     * Se crea una copia para que el StateFlow detecte el cambio.
+     */
+    fun copiar(
+        cliente: Cliente = this.cliente,
+        estado: EstadoPedido = this.estado,
+        repartidor: Repartidor? = this.repartidor,
+        evento: String? = null
+    ): Pedido = Pedido(
+        id, cliente, productos, notas, estado, repartidor, fecha, tamano, extras,
+        if (evento == null) historial else historial + EventoPedido(LocalDateTime.now(), evento)
     )
 
     fun cambiarEstado(nuevoEstado: EstadoPedido) {

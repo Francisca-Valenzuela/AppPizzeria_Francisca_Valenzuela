@@ -42,4 +42,15 @@ class RepositorioPedidosTest {
         val intruso = Cliente("Luis", "+56 (9) 1111-2222", "luis@correo.cl", "Calle 9")
         assertTrue(repo.registrar(intruso, listOf(pizza)) is Resultado.Error)
     }
+
+    @Test
+    fun eliminar_quitaElPedidoYNoRepiteIds() {
+        val ana = registrarAna()
+        repo.registrar(ana, listOf(pizza))
+        repo.registrar(ana, listOf(bebida))
+        assertTrue(repo.eliminar(2) is Resultado.Exito)
+        val nuevo = repo.registrar(ana, listOf(pizza)) as Resultado.Exito
+        assertEquals(3, nuevo.valor.id)
+        assertTrue(repo.eliminar(99) is Resultado.Error)
+    }
 }

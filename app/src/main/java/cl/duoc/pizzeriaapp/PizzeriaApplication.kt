@@ -12,6 +12,7 @@ class PizzeriaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        PedidoService.crearCanal(this) // antes de cualquier notificación (también la del código de recuperación)
         MainScope().launch { contenedor.cargadorDatosIniciales() }
     }
 }
